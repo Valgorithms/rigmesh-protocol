@@ -10,7 +10,11 @@ use RuntimeException;
 use Valgorithms\Rigmesh\Protocol\Dto\ControlAction;
 use Valgorithms\Rigmesh\Protocol\Dto\DeviceInfo;
 use Valgorithms\Rigmesh\Protocol\Dto\FrameMigrationEvent;
+use Valgorithms\Rigmesh\Protocol\Dto\MemoryPressureSample;
 use Valgorithms\Rigmesh\Protocol\Dto\PlacementVerdict;
+use Valgorithms\Rigmesh\Protocol\Dto\RamPageDescriptor;
+use Valgorithms\Rigmesh\Protocol\Dto\RamPoolDescriptor;
+use Valgorithms\Rigmesh\Protocol\Dto\RamSlabDescriptor;
 use Valgorithms\Rigmesh\Protocol\Dto\ReleaseInfo;
 use Valgorithms\Rigmesh\Protocol\Dto\RemoteStreamFallbackSpec;
 use Valgorithms\Rigmesh\Protocol\Dto\StorageChunkDescriptor;
@@ -27,6 +31,7 @@ use Valgorithms\Rigmesh\Protocol\Enum\DeviceKind;
 use Valgorithms\Rigmesh\Protocol\Enum\GpuSchedulingMode;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
+use Valgorithms\Rigmesh\Protocol\Enum\RamEvictionPolicy;
 use Valgorithms\Rigmesh\Protocol\Enum\StorageEntryKind;
 use Valgorithms\Rigmesh\Protocol\Enum\StorageShareMode;
 use Valgorithms\Rigmesh\Protocol\Enum\VerdictKind;
@@ -342,5 +347,71 @@ final class ProtocolTest extends TestCase
             osEnv: OsEnvironment::Windows,
         );
         self::assertSame($pool->toArray(), StoragePoolDescriptor::fromArray($pool->toArray())->toArray());
+    }
+
+    public function testRamPoolScopesAndDtosRoundTrip(): void
+    {
+        self::assertSame('ram_pool_read', CapabilityScope::RamPoolRead->value);
+        self::assertSame('ram_pool_write', CapabilityScope::RamPoolWrite->value);
+        self::assertSame('lru', RamEvictionPolicy::Lru->value);
+        self::assertSame('spill_to_local_disk', RamEvictionPolicy::SpillToLocalDisk->value);
+        self::assertSame('migrate_to_peer', RamEvictionPolicy::MigrateToPeer->value);
+
+        $pressure = new MemoryPressureSample(
+            totalHostRamBytes: 17_179_869_184,
+            freeHostRamBytes: 8_589_934_592,
+            freeHostRamPercent: 50.0,
+            allocatedPoolBytes: 67_108_864,
+            underPressure: false,
+            provenance: Provenance::Measured,
+            osEnv: OsEnvironment::LinuxNative,
+        );
+        self::assertSame($pressure->toArray(), MemoryPressureSample::fromArray($pressure->toArray())->toArray());
+
+        $slab = new RamSlabDescriptor(
+            slabId: 'slab-a',
+            displayName: 'Peer A RAM Slab',
+            capacityBytes: 268_435_456,
+            usedBytes: 8_192,
+            availableBytes: 268_427_264,
+            pageSizeBytes: 4_096,
+            pageCount: 2,
+            compressionEnabled: true,
+            underPressure: false,
+            peerId: 'peer-a',
+            provenance: Provenance::Simulated,
+            osEnv: OsEnvironment::Windows,
+        );
+        self::assertSame($slab->toArray(), RamSlabDescriptor::fromArray($slab->toArray())->toArray());
+
+        $page = new RamPageDescriptor(
+            regionId: 'swap-0',
+            pageIndex: 42,
+            rawSizeBytes: 4_096,
+            storedSizeBytes: 512,
+            compressed: true,
+            sha256: str_repeat('d', 64),
+            version: 3,
+            replicaPeerIds: ['peer-a', 'peer-b'],
+            spilledLocally: true,
+        );
+        self::assertSame($page->toArray(), RamPageDescriptor::fromArray($page->toArray())->toArray());
+
+        $pool = new RamPoolDescriptor(
+            poolId: 'ram-pool-1',
+            displayName: 'Rigmesh Virtual RAM Pool',
+            totalCapacityBytes: 536_870_912,
+            usedBytes: 16_384,
+            availableBytes: 536_854_528,
+            pageSizeBytes: 4_096,
+            replicationFactor: 2,
+            localSpillEnabled: true,
+            regionCount: 1,
+            pageCount: 4,
+            members: [$slab],
+            provenance: Provenance::Simulated,
+            osEnv: OsEnvironment::LinuxNative,
+        );
+        self::assertSame($pool->toArray(), RamPoolDescriptor::fromArray($pool->toArray())->toArray());
     }
 }
