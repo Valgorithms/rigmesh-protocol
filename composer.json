@@ -1,0 +1,30 @@
+{
+    "name": "valgorithms/rigmesh-protocol",
+    "description": "Versioned wire framing, codecs, workload/device/verdict schemas, and privacy-sanitized report contracts for rigmesh.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.6"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0 || ^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Valgorithms\\Rigmesh\\Protocol\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Valgorithms\\Rigmesh\\Protocol\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
