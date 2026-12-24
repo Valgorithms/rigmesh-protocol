@@ -16,4 +16,10 @@ enum CapabilityScope: string
     case StorageDelete = 'storage_delete';
     case RamPoolRead = 'ram_pool_read';
     case RamPoolWrite = 'ram_pool_write';
+    case StreamView = 'stream_view';
+    case InputPointer = 'input_pointer';
+    case InputKeyboard = 'input_keyboard';
+    case InputGamepad = 'input_gamepad';
+    case InputClipboard = 'input_clipboard';
+    case WanRelay = 'wan_relay';
 }

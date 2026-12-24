@@ -10,6 +10,8 @@ use RuntimeException;
 use Valgorithms\Rigmesh\Protocol\Dto\ControlAction;
 use Valgorithms\Rigmesh\Protocol\Dto\DeviceInfo;
 use Valgorithms\Rigmesh\Protocol\Dto\FrameMigrationEvent;
+use Valgorithms\Rigmesh\Protocol\Dto\GuestSessionDescriptor;
+use Valgorithms\Rigmesh\Protocol\Dto\IceCandidate;
 use Valgorithms\Rigmesh\Protocol\Dto\MemoryPressureSample;
 use Valgorithms\Rigmesh\Protocol\Dto\PlacementVerdict;
 use Valgorithms\Rigmesh\Protocol\Dto\RamPageDescriptor;
@@ -25,11 +27,14 @@ use Valgorithms\Rigmesh\Protocol\Dto\TelemetrySample;
 use Valgorithms\Rigmesh\Protocol\Dto\UpdateCheckResult;
 use Valgorithms\Rigmesh\Protocol\Dto\VirtualGpuPoolDescriptor;
 use Valgorithms\Rigmesh\Protocol\Dto\VirtualGpuSessionState;
+use Valgorithms\Rigmesh\Protocol\Dto\WanLinkMetrics;
 use Valgorithms\Rigmesh\Protocol\Dto\WorkloadSpec;
 use Valgorithms\Rigmesh\Protocol\Enum\CapabilityScope;
 use Valgorithms\Rigmesh\Protocol\Enum\DeviceKind;
 use Valgorithms\Rigmesh\Protocol\Enum\GpuSchedulingMode;
+use Valgorithms\Rigmesh\Protocol\Enum\NetworkScope;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
+use Valgorithms\Rigmesh\Protocol\Enum\PeerTrustTier;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
 use Valgorithms\Rigmesh\Protocol\Enum\RamEvictionPolicy;
 use Valgorithms\Rigmesh\Protocol\Enum\StorageEntryKind;
@@ -414,4 +419,68 @@ final class ProtocolTest extends TestCase
         );
         self::assertSame($pool->toArray(), RamPoolDescriptor::fromArray($pool->toArray())->toArray());
     }
+
+    public function testWanAndGuestProtocolContractsRoundTrip(): void
+    {
+        self::assertSame('stream_view', CapabilityScope::StreamView->value);
+        self::assertSame('input_pointer', CapabilityScope::InputPointer->value);
+        self::assertSame('input_keyboard', CapabilityScope::InputKeyboard->value);
+        self::assertSame('input_gamepad', CapabilityScope::InputGamepad->value);
+        self::assertSame('input_clipboard', CapabilityScope::InputClipboard->value);
+        self::assertSame('wan_relay', CapabilityScope::WanRelay->value);
+
+        self::assertSame('owner_device', PeerTrustTier::OwnerDevice->value);
+        self::assertSame('trusted_friend', PeerTrustTier::TrustedFriend->value);
+        self::assertSame('time_boxed_guest', PeerTrustTier::TimeBoxedGuest->value);
+
+        self::assertSame('loopback', NetworkScope::Loopback->value);
+        self::assertSame('lan', NetworkScope::Lan->value);
+        self::assertSame('wan_direct', NetworkScope::WanDirect->value);
+        self::assertSame('wan_relayed', NetworkScope::WanRelayed->value);
+
+        $candidate = new IceCandidate(
+            candidateId: 'cand-1',
+            kind: 'srflx',
+            transport: 'udp',
+            address: '203.0.113.42',
+            port: 51820,
+            priority: 110,
+            relayPeerId: 'relay-1',
+        );
+        self::assertSame($candidate->toArray(), IceCandidate::fromArray($candidate->toArray())->toArray());
+        $safe = $candidate->toSafeSummaryArray();
+        self::assertSame(PrivacySanitizer::REDACTED, $safe['address']);
+        self::assertStringNotContainsString('203.0.113.42', (string) json_encode($safe));
+        self::assertSame(51820, $safe['port']);
+        self::assertSame('relay-1', $safe['relay_peer_id']);
+
+        $metrics = new WanLinkMetrics(
+            networkScope: NetworkScope::WanDirect,
+            rttP50Ms: 18.5,
+            rttP95Ms: 26.2,
+            jitterMs: 2.1,
+            packetLossPercent: 0.4,
+            estimatedMbps: 42.0,
+            natSymmetricDetected: false,
+            provenance: Provenance::Measured,
+            osEnv: OsEnvironment::LinuxNative,
+        );
+        self::assertSame($metrics->toArray(), WanLinkMetrics::fromArray($metrics->toArray())->toArray());
+
+        $guest = new GuestSessionDescriptor(
+            sessionId: 'guest_abc123',
+            peerId: 'peer-guest',
+            trustTier: PeerTrustTier::TimeBoxedGuest,
+            grantedScopes: [CapabilityScope::StreamView, CapabilityScope::InputGamepad],
+            allowedApplications: ['demo-game'],
+            issuedAtUnix: 1_700_000_000,
+            expiresAtUnix: 1_700_003_600,
+            idleTimeoutSeconds: 600,
+            maxBitrateKbps: 15_000,
+            wanAllowed: true,
+            revoked: false,
+        );
+        self::assertSame($guest->toArray(), GuestSessionDescriptor::fromArray($guest->toArray())->toArray());
+    }
 }
+
