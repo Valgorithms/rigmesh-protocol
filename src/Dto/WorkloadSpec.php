@@ -16,6 +16,7 @@ final readonly class WorkloadSpec
         public bool $stateful = false,
         public bool $requiresLocalFallback = true,
         public ?float $accuracyTolerance = null,
+        public ?CapabilityRequirement $capabilityRequirement = null,
     ) {
     }
 
@@ -34,6 +35,7 @@ final readonly class WorkloadSpec
             'stateful' => $this->stateful,
             'requires_local_fallback' => $this->requiresLocalFallback,
             'accuracy_tolerance' => $this->accuracyTolerance,
+            'capability_requirement' => $this->capabilityRequirement?->toArray(),
         ];
     }
 
@@ -52,6 +54,9 @@ final readonly class WorkloadSpec
             stateful: (bool) ($data['stateful'] ?? false),
             requiresLocalFallback: (bool) ($data['requires_local_fallback'] ?? true),
             accuracyTolerance: isset($data['accuracy_tolerance']) ? (float) $data['accuracy_tolerance'] : null,
+            capabilityRequirement: (isset($data['capability_requirement']) && is_array($data['capability_requirement']))
+                ? CapabilityRequirement::fromArray($data['capability_requirement'])
+                : null,
         );
     }
 }

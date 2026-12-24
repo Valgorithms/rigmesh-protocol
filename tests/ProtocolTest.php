@@ -482,5 +482,86 @@ final class ProtocolTest extends TestCase
         );
         self::assertSame($guest->toArray(), GuestSessionDescriptor::fromArray($guest->toArray())->toArray());
     }
+
+    public function testCapabilityRequirementProfileAndMatchResultRoundTrip(): void
+    {
+        $req = new \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement(
+            requiredVendors: ['NVIDIA'],
+            requiredDeviceKinds: [DeviceKind::Dgpu],
+            requiredBackends: ['CUDA'],
+            requiredFeatures: ['AV1_NVENC'],
+            requiredAnyFeatures: ['hevc_nvenc', 'hevc_amf'],
+            preferredFeatures: ['fp8'],
+            preferredVendors: ['nvidia'],
+            requiredOsEnvs: [OsEnvironment::Windows, OsEnvironment::LinuxNative],
+            minMemoryBytes: 8_589_934_592,
+            allowDegradedLocalFallback: false,
+        );
+        self::assertFalse($req->isEmpty());
+        self::assertTrue((new \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement())->isEmpty());
+        self::assertSame($req->toArray(), \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::fromArray($req->toArray())->toArray());
+
+        self::assertSame('nvidia', \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::normalizeVendor('NVIDIA Corporation'));
+        self::assertSame('amd', \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::normalizeVendor('Advanced Micro Devices'));
+        self::assertSame('intel', \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::normalizeVendor('Intel(R) AI Boost'));
+        self::assertSame('qualcomm', \Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::normalizeVendor('Adreno 750'));
+        self::assertTrue(\Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::vendorMatches('GeForce', 'RTX 4090', 'nvidia'));
+        self::assertTrue(\Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::vendorMatches('unknown', 'Radeon RX 7900 XTX', 'amd'));
+        self::assertFalse(\Valgorithms\Rigmesh\Protocol\Dto\CapabilityRequirement::vendorMatches('Intel', 'Iris Xe', 'nvidia'));
+
+        $device = new DeviceInfo(
+            id: 'GPU.0',
+            kind: DeviceKind::Dgpu,
+            name: 'NVIDIA GeForce RTX 4090',
+            backend: 'CUDA',
+            vendor: 'NVIDIA',
+            memoryBytes: 25_769_803_776,
+            provenance: Provenance::Measured,
+            osEnv: OsEnvironment::Windows,
+            metadata: [
+                'encoders' => ['AV1_NVENC', 'hevc_nvenc'],
+                'features' => ['FP8'],
+            ],
+        );
+
+        $profile = new \Valgorithms\Rigmesh\Protocol\Dto\NodeCapabilityProfile(
+            peerId: 'peer_rtx',
+            label: 'desktop-rig',
+            osEnv: OsEnvironment::Windows,
+            devices: [$device],
+            features: ['TensorRT'],
+            offeredScopes: [CapabilityScope::Observe, CapabilityScope::Compute],
+            healthy: true,
+            isLocal: false,
+            estimatedRttMs: 4.5,
+            availableRamBytes: 34_359_738_368,
+            provenance: Provenance::Measured,
+        );
+        self::assertSame($profile->toArray(), \Valgorithms\Rigmesh\Protocol\Dto\NodeCapabilityProfile::fromArray($profile->toArray())->toArray());
+        $allFeatures = $profile->allFeatures();
+        self::assertContains('tensorrt', $allFeatures);
+        self::assertContains('cuda', $allFeatures);
+        self::assertContains('av1_nvenc', $allFeatures);
+        self::assertContains('hevc_nvenc', $allFeatures);
+        self::assertContains('fp8', $allFeatures);
+
+        $match = new \Valgorithms\Rigmesh\Protocol\Dto\CapabilityMatchResult(
+            peerId: 'peer_rtx',
+            capable: true,
+            isLocal: false,
+            matchedDeviceIds: ['GPU.0'],
+            missingRequirements: [],
+            preferenceScore: 25,
+            estimatedRttMs: 4.5,
+            provenance: Provenance::Measured,
+        );
+        self::assertSame($match->toArray(), \Valgorithms\Rigmesh\Protocol\Dto\CapabilityMatchResult::fromArray($match->toArray())->toArray());
+
+        $spec = new WorkloadSpec('video.av1_encode', '1.0', 'raw-frame', 'av1', 30.0, 0.02, false, false, null, $req);
+        $restoredSpec = WorkloadSpec::fromArray($spec->toArray());
+        self::assertSame($spec->toArray(), $restoredSpec->toArray());
+        self::assertNotNull($restoredSpec->capabilityRequirement);
+        self::assertSame(['AV1_NVENC'], $restoredSpec->capabilityRequirement->requiredFeatures);
+    }
 }
 
