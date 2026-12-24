@@ -11,4 +11,7 @@ enum CapabilityScope: string
     case Lifecycle = 'lifecycle';
     case EnvManage = 'env_manage';
     case Control = 'control';
+    case StorageRead = 'storage_read';
+    case StorageWrite = 'storage_write';
+    case StorageDelete = 'storage_delete';
 }

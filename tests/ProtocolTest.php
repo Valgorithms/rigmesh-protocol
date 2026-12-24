@@ -13,6 +13,10 @@ use Valgorithms\Rigmesh\Protocol\Dto\FrameMigrationEvent;
 use Valgorithms\Rigmesh\Protocol\Dto\PlacementVerdict;
 use Valgorithms\Rigmesh\Protocol\Dto\ReleaseInfo;
 use Valgorithms\Rigmesh\Protocol\Dto\RemoteStreamFallbackSpec;
+use Valgorithms\Rigmesh\Protocol\Dto\StorageChunkDescriptor;
+use Valgorithms\Rigmesh\Protocol\Dto\StorageEntry;
+use Valgorithms\Rigmesh\Protocol\Dto\StoragePoolDescriptor;
+use Valgorithms\Rigmesh\Protocol\Dto\StorageShareDescriptor;
 use Valgorithms\Rigmesh\Protocol\Dto\TelemetrySample;
 use Valgorithms\Rigmesh\Protocol\Dto\UpdateCheckResult;
 use Valgorithms\Rigmesh\Protocol\Dto\VirtualGpuPoolDescriptor;
@@ -23,6 +27,8 @@ use Valgorithms\Rigmesh\Protocol\Enum\DeviceKind;
 use Valgorithms\Rigmesh\Protocol\Enum\GpuSchedulingMode;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
+use Valgorithms\Rigmesh\Protocol\Enum\StorageEntryKind;
+use Valgorithms\Rigmesh\Protocol\Enum\StorageShareMode;
 use Valgorithms\Rigmesh\Protocol\Enum\VerdictKind;
 use Valgorithms\Rigmesh\Protocol\Framing\Frame;
 use Valgorithms\Rigmesh\Protocol\Framing\FrameCodec;
@@ -277,5 +283,64 @@ final class ProtocolTest extends TestCase
             provenance: Provenance::Measured,
         );
         self::assertSame($check->toArray(), UpdateCheckResult::fromArray($check->toArray())->toArray());
+    }
+
+    public function testStorageScopesAndDtosRoundTrip(): void
+    {
+        self::assertSame('storage_read', CapabilityScope::StorageRead->value);
+        self::assertSame('storage_write', CapabilityScope::StorageWrite->value);
+        self::assertSame('storage_delete', CapabilityScope::StorageDelete->value);
+        self::assertSame('read_only', StorageShareMode::ReadOnly->value);
+        self::assertSame('read_write', StorageShareMode::ReadWrite->value);
+        self::assertSame('append_only', StorageShareMode::AppendOnly->value);
+        self::assertSame('file', StorageEntryKind::File->value);
+        self::assertSame('directory', StorageEntryKind::Directory->value);
+
+        $share = new StorageShareDescriptor(
+            shareId: 'models',
+            displayName: 'Shared Models',
+            mode: StorageShareMode::ReadWrite,
+            quotaBytes: 1_073_741_824,
+            usedBytes: 4_096,
+            availableBytes: 1_073_737_728,
+            peerId: 'peer-desktop',
+            provenance: Provenance::Measured,
+            osEnv: OsEnvironment::LinuxNative,
+        );
+        self::assertSame($share->toArray(), StorageShareDescriptor::fromArray($share->toArray())->toArray());
+        self::assertArrayNotHasKey('root_path', $share->toArray());
+
+        $entry = new StorageEntry(
+            path: 'models/weights.bin',
+            kind: StorageEntryKind::File,
+            sizeBytes: 4_096,
+            modifiedAtUnix: 1_700_000_123,
+            sha256: str_repeat('b', 64),
+        );
+        self::assertSame($entry->toArray(), StorageEntry::fromArray($entry->toArray())->toArray());
+
+        $chunk = new StorageChunkDescriptor(
+            chunkId: str_repeat('c', 64),
+            offsetBytes: 0,
+            lengthBytes: 4_096,
+            sha256: str_repeat('c', 64),
+            replicaPeerIds: ['peer-desktop', 'peer-laptop'],
+        );
+        self::assertSame($chunk->toArray(), StorageChunkDescriptor::fromArray($chunk->toArray())->toArray());
+
+        $pool = new StoragePoolDescriptor(
+            poolId: 'pool-storage-1',
+            displayName: 'Rigmesh Pooled Storage',
+            totalCapacityBytes: 2_147_483_648,
+            usedBytes: 8_192,
+            availableBytes: 2_147_475_456,
+            replicationFactor: 2,
+            chunkCount: 2,
+            objectCount: 1,
+            members: [$share],
+            provenance: Provenance::Simulated,
+            osEnv: OsEnvironment::Windows,
+        );
+        self::assertSame($pool->toArray(), StoragePoolDescriptor::fromArray($pool->toArray())->toArray());
     }
 }
