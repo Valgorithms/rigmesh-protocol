@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Valgorithms\Rigmesh\Protocol\Enum;
+
+enum CapabilityScope: string
+{
+    case Observe = 'observe';
+    case Compute = 'compute';
+    case Lifecycle = 'lifecycle';
+    case EnvManage = 'env_manage';
+    case Control = 'control';
+}
