@@ -10,5 +10,6 @@ enum OsEnvironment: string
     case LinuxNative = 'linux-native';
     case Wsl2 = 'wsl2';
     case MacOs = 'macos';
+    case Android = 'android';
     case Unknown = 'unknown';
 }
