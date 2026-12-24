@@ -9,11 +9,18 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Valgorithms\Rigmesh\Protocol\Dto\ControlAction;
 use Valgorithms\Rigmesh\Protocol\Dto\DeviceInfo;
+use Valgorithms\Rigmesh\Protocol\Dto\FrameMigrationEvent;
 use Valgorithms\Rigmesh\Protocol\Dto\PlacementVerdict;
+use Valgorithms\Rigmesh\Protocol\Dto\ReleaseInfo;
+use Valgorithms\Rigmesh\Protocol\Dto\RemoteStreamFallbackSpec;
 use Valgorithms\Rigmesh\Protocol\Dto\TelemetrySample;
+use Valgorithms\Rigmesh\Protocol\Dto\UpdateCheckResult;
+use Valgorithms\Rigmesh\Protocol\Dto\VirtualGpuPoolDescriptor;
+use Valgorithms\Rigmesh\Protocol\Dto\VirtualGpuSessionState;
 use Valgorithms\Rigmesh\Protocol\Dto\WorkloadSpec;
 use Valgorithms\Rigmesh\Protocol\Enum\CapabilityScope;
 use Valgorithms\Rigmesh\Protocol\Enum\DeviceKind;
+use Valgorithms\Rigmesh\Protocol\Enum\GpuSchedulingMode;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
 use Valgorithms\Rigmesh\Protocol\Enum\VerdictKind;
@@ -162,5 +169,113 @@ final class ProtocolTest extends TestCase
         self::assertStringNotContainsString('aa-bb-cc-dd-ee-ff', $sanitized['nested']['log']);
         self::assertStringNotContainsString('alice', $sanitized['nested']['log']);
         self::assertStringNotContainsString('bob', $sanitized['nested']['log']);
+    }
+
+    public function testVirtualGpuAndAndroidSchemasRoundTrip(): void
+    {
+        self::assertSame('android', OsEnvironment::Android->value);
+        self::assertSame('virtual_pool', DeviceKind::VirtualPool->value);
+        self::assertSame('best_single_live_switch', GpuSchedulingMode::BestSingleLiveSwitch->value);
+        self::assertSame('parallel_multi_gpu', GpuSchedulingMode::ParallelMultiGpu->value);
+        self::assertSame('latency_guarded_graphics', GpuSchedulingMode::LatencyGuardedGraphics->value);
+        self::assertSame('local_only', GpuSchedulingMode::LocalOnly->value);
+
+        $member = new DeviceInfo(
+            id: 'GPU.0',
+            kind: DeviceKind::Dgpu,
+            name: 'Adreno 750',
+            backend: 'android-vulkan',
+            vendor: 'Qualcomm',
+            driverVersion: '1.3.128',
+            memoryBytes: 4_294_967_296,
+            provenance: Provenance::Simulated,
+            osEnv: OsEnvironment::Android,
+        );
+
+        $pool = new VirtualGpuPoolDescriptor(
+            poolId: 'pool-main',
+            displayName: 'Rigmesh Virtual Pooled GPU',
+            aggregatedMemoryBytes: 12_884_901_888,
+            activeBackendKey: 'local:GPU.0',
+            activePeerId: 'peer-phone',
+            schedulingMode: GpuSchedulingMode::LatencyGuardedGraphics,
+            members: [$member],
+            liveSwitchCount: 2,
+            supportsLiveSwitch: true,
+            supportsRemoteStreamFallback: true,
+            provenance: Provenance::Simulated,
+            osEnv: OsEnvironment::LinuxNative,
+        );
+        self::assertSame($pool->toArray(), VirtualGpuPoolDescriptor::fromArray($pool->toArray())->toArray());
+
+        $session = new VirtualGpuSessionState(
+            sessionId: 'sess-1',
+            applicationId: 'demo-vulkan-app',
+            activeBackendKey: 'peer-phone:GPU.0',
+            activePeerId: 'peer-phone',
+            frameIndex: 120,
+            shadowResourceCount: 14,
+            shadowResourceBytes: 67_108_864,
+            switchCount: 3,
+            lastSwitchReason: 'local_gpu_contended',
+            antiCheatProtected: false,
+            usingRemoteStreamFallback: false,
+            provenance: Provenance::Measured,
+        );
+        self::assertSame($session->toArray(), VirtualGpuSessionState::fromArray($session->toArray())->toArray());
+
+        $migration = new FrameMigrationEvent(
+            sessionId: 'sess-1',
+            fromBackendKey: 'local:GPU.0',
+            toBackendKey: 'peer-phone:GPU.0',
+            frameIndex: 121,
+            stateTransferMs: 4.25,
+            reason: 'thermal_relief',
+            switchedWithoutRestart: true,
+            provenance: Provenance::Measured,
+        );
+        self::assertSame($migration->toArray(), FrameMigrationEvent::fromArray($migration->toArray())->toArray());
+
+        $fallback = new RemoteStreamFallbackSpec(
+            applicationId: 'eac-protected-game',
+            reason: 'anti_cheat_blocks_injection',
+            antiCheatDetected: true,
+            videoCodec: 'h265',
+            targetFps: 60,
+            maxPipelineMs: 16.67,
+            recommendedTransport: 'tcp-lan',
+            localRenderPreferred: true,
+            provenance: Provenance::Untested,
+        );
+        self::assertSame($fallback->toArray(), RemoteStreamFallbackSpec::fromArray($fallback->toArray())->toArray());
+    }
+
+    public function testReleaseInfoAndUpdateCheckResultRoundTrip(): void
+    {
+        $release = new ReleaseInfo(
+            repository: 'Valgorithms/rigmesh-protocol',
+            tagName: 'v0.1.0',
+            version: '0.1.0',
+            assetName: 'rigmesh-protocol-v0.1.0.tar.gz',
+            assetUrl: 'https://github.com/Valgorithms/rigmesh-protocol/releases/download/v0.1.0/rigmesh-protocol-v0.1.0.tar.gz',
+            sha256: str_repeat('a', 64),
+            releaseUrl: 'https://github.com/Valgorithms/rigmesh-protocol/releases/tag/v0.1.0',
+            prerelease: false,
+            publishedAt: '2026-12-24T10:00:00Z',
+            notes: 'Initial release',
+        );
+        self::assertSame($release->toArray(), ReleaseInfo::fromArray($release->toArray())->toArray());
+
+        $check = new UpdateCheckResult(
+            repository: 'Valgorithms/rigmesh-protocol',
+            currentVersion: '0.0.1',
+            latestVersion: '0.1.0',
+            updateAvailable: true,
+            status: 'update_available',
+            release: $release,
+            message: 'New release v0.1.0 available.',
+            provenance: Provenance::Measured,
+        );
+        self::assertSame($check->toArray(), UpdateCheckResult::fromArray($check->toArray())->toArray());
     }
 }

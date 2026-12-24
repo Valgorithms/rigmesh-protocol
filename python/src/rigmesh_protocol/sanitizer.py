@@ -37,6 +37,8 @@ _IPV6_RE = re.compile(r"\b(?:[0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{0,4}\b")
 _WIN_USER_BS_RE = re.compile(r"(?i)([A-Z]:\\Users\\)[^\\/\s\"']+")
 _WIN_USER_FS_RE = re.compile(r"(?i)([A-Z]:/Users/)[^/\s\"']+")
 _POSIX_USER_RE = re.compile(r"(/(?:home|Users)/)[^/\s\"']+")
+_ANDROID_USER_RE = re.compile(r"(/data/user/\d+/)[^/\s\"']+")
+_ANDROID_STORAGE_RE = re.compile(r"(/storage/emulated/)\d+")
 
 
 def is_sensitive_key(key: str) -> bool:
@@ -53,6 +55,8 @@ def sanitize_string(text: str) -> str:
     text = _WIN_USER_BS_RE.sub(r"\1[REDACTED_USER]", text)
     text = _WIN_USER_FS_RE.sub(r"\1[REDACTED_USER]", text)
     text = _POSIX_USER_RE.sub(r"\1[REDACTED_USER]", text)
+    text = _ANDROID_USER_RE.sub(r"\1[REDACTED_USER]", text)
+    text = _ANDROID_STORAGE_RE.sub(r"\1[REDACTED_USER]", text)
     return text
 
 

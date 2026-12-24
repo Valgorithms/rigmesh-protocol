@@ -45,6 +45,14 @@ class ProtocolPythonTest(unittest.TestCase):
         self.assertNotIn("alice", cleaned["note"])
         self.assertEqual(cleaned["device"], "Intel AI Boost")
         self.assertEqual(sanitize_string("/home/bob/data"), "/home/[REDACTED_USER]/data")
+        self.assertEqual(
+            sanitize_string("/data/user/0/org.valgorithms.rigmesh/files"),
+            "/data/user/0/[REDACTED_USER]/files",
+        )
+        self.assertEqual(
+            sanitize_string("/storage/emulated/0/Download/rigmesh.apk"),
+            "/storage/emulated/[REDACTED_USER]/Download/rigmesh.apk",
+        )
 
 
 if __name__ == "__main__":
