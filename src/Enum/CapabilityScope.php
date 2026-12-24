@@ -14,4 +14,6 @@ enum CapabilityScope: string
     case StorageRead = 'storage_read';
     case StorageWrite = 'storage_write';
     case StorageDelete = 'storage_delete';
+    case RamPoolRead = 'ram_pool_read';
+    case RamPoolWrite = 'ram_pool_write';
 }
