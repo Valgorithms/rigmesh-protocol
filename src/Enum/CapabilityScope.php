@@ -21,5 +21,9 @@ enum CapabilityScope: string
     case InputKeyboard = 'input_keyboard';
     case InputGamepad = 'input_gamepad';
     case InputClipboard = 'input_clipboard';
+    case AudioObserve = 'audio_observe';
+    case AudioRead = 'audio_read';
+    case AudioWrite = 'audio_write';
+    case AudioControl = 'audio_control';
     case WanRelay = 'wan_relay';
 }

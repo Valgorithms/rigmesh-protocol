@@ -10,6 +10,7 @@ enum DeviceKind: string
     case Igpu = 'igpu';
     case Dgpu = 'dgpu';
     case Npu = 'npu';
+    case Audio = 'audio';
     case VirtualPool = 'virtual_pool';
     case Unknown = 'unknown';
 }
