@@ -26,4 +26,9 @@ enum CapabilityScope: string
     case AudioWrite = 'audio_write';
     case AudioControl = 'audio_control';
     case WanRelay = 'wan_relay';
+    case NetObserve = 'net_observe';
+    case NetTunnelLoopback = 'net_tunnel_loopback';
+    case NetLanForward = 'net_lan_forward';
+    case NetInternetProxy = 'net_internet_proxy';
+    case NetVpnExit = 'net_vpn_exit';
 }
