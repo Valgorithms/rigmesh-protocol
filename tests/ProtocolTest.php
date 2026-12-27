@@ -163,6 +163,9 @@ final class ProtocolTest extends TestCase
             'bot_token' => 'secret-token-value',
             'ssid' => 'PrivateHomeWiFi',
             'bssid' => '00:11:22:33:44:55',
+            'bdaddr' => '11:22:33:44:55:66',
+            'bt_addr' => '22:33:44:55:66:77',
+            'bluetooth_address' => '33:44:55:66:77:88',
             'ip' => '192.168.0.10',
             'hostname' => 'MyPersonalPC',
             'nested' => [
@@ -177,6 +180,9 @@ final class ProtocolTest extends TestCase
         self::assertSame(PrivacySanitizer::REDACTED, $sanitized['bot_token']);
         self::assertSame(PrivacySanitizer::REDACTED, $sanitized['ssid']);
         self::assertSame(PrivacySanitizer::REDACTED, $sanitized['bssid']);
+        self::assertSame(PrivacySanitizer::REDACTED, $sanitized['bdaddr']);
+        self::assertSame(PrivacySanitizer::REDACTED, $sanitized['bt_addr']);
+        self::assertSame(PrivacySanitizer::REDACTED, $sanitized['bluetooth_address']);
         self::assertSame(PrivacySanitizer::REDACTED, $sanitized['ip']);
         self::assertSame(PrivacySanitizer::REDACTED, $sanitized['hostname']);
         self::assertSame(PrivacySanitizer::REDACTED, $sanitized['nested']['ipv6']);
@@ -434,6 +440,7 @@ final class ProtocolTest extends TestCase
         self::assertSame('time_boxed_guest', PeerTrustTier::TimeBoxedGuest->value);
 
         self::assertSame('loopback', NetworkScope::Loopback->value);
+        self::assertSame('bluetooth', NetworkScope::Bluetooth->value);
         self::assertSame('lan', NetworkScope::Lan->value);
         self::assertSame('wan_direct', NetworkScope::WanDirect->value);
         self::assertSame('wan_relayed', NetworkScope::WanRelayed->value);

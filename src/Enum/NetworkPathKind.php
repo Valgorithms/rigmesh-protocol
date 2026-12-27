@@ -10,6 +10,8 @@ namespace Valgorithms\Rigmesh\Protocol\Enum;
 enum NetworkPathKind: string
 {
     case DirectLanTcp = 'direct_lan_tcp';
+    case BluetoothPan = 'bluetooth_pan';
+    case BluetoothRfcomm = 'bluetooth_rfcomm';
     case DirectWanUdp = 'direct_wan_udp';
     case DirectWanTcp = 'direct_wan_tcp';
     case TlsTcp = 'tls_tcp';
