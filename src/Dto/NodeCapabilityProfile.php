@@ -7,6 +7,7 @@ namespace Valgorithms\Rigmesh\Protocol\Dto;
 use Valgorithms\Rigmesh\Protocol\Enum\CapabilityScope;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
+use Valgorithms\Rigmesh\Protocol\HostDomain;
 use Valgorithms\Rigmesh\Protocol\Privacy\PrivacySanitizer;
 
 /**
@@ -31,6 +32,7 @@ final readonly class NodeCapabilityProfile
         public ?float $estimatedRttMs = null,
         public ?int $availableRamBytes = null,
         public Provenance $provenance = Provenance::Untested,
+        public ?string $hostDomain = null,
     ) {
     }
 
@@ -88,6 +90,7 @@ final readonly class NodeCapabilityProfile
             'estimated_rtt_ms' => $this->estimatedRttMs,
             'available_ram_bytes' => $this->availableRamBytes,
             'provenance' => $this->provenance->value,
+            'host_domain' => $this->hostDomain,
         ];
 
         /** @var array<string, mixed> */
@@ -140,6 +143,7 @@ final readonly class NodeCapabilityProfile
             estimatedRttMs: isset($data['estimated_rtt_ms']) ? (float) $data['estimated_rtt_ms'] : null,
             availableRamBytes: isset($data['available_ram_bytes']) ? (int) $data['available_ram_bytes'] : null,
             provenance: Provenance::tryFrom((string) ($data['provenance'] ?? 'untested')) ?? Provenance::Untested,
+            hostDomain: is_string($data['host_domain'] ?? null) ? HostDomain::normalize($data['host_domain']) : null,
         );
     }
 }
