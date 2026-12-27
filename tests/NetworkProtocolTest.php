@@ -34,6 +34,9 @@ final class NetworkProtocolTest extends TestCase
         self::assertSame('public_wifi', TrafficProfile::PublicWifi->value);
         self::assertSame('strict_firewall', TrafficProfile::StrictFirewall->value);
         self::assertSame('cellular_metered', TrafficProfile::CellularMetered->value);
+        self::assertSame('bluetooth', TrafficProfile::Bluetooth->value);
+        self::assertSame('bluetooth_pan', NetworkPathKind::BluetoothPan->value);
+        self::assertSame('bluetooth_rfcomm', NetworkPathKind::BluetoothRfcomm->value);
         self::assertSame('blind_relay_tls', NetworkPathKind::BlindRelayTls->value);
         self::assertSame('socks5', ProxyProtocol::Socks5->value);
         self::assertSame('http_connect', ProxyProtocol::HttpConnect->value);
@@ -114,5 +117,37 @@ final class NetworkProtocolTest extends TestCase
         self::assertSame(ProxyProtocol::Socks5, $restored->proxyProtocol);
         self::assertSame(NetworkPathKind::TlsTcp, $restored->activePathKind);
         self::assertSame(2, $restored->failoverCount);
+    }
+
+    public function testBluetoothNetworkDescriptorsRoundTrip(): void
+    {
+        $exit = new NetworkExitDescriptor(
+            peerId: 'peer-bt-exit',
+            loopbackTunnelEnabled: true,
+            lanForwardEnabled: false,
+            internetProxyEnabled: false,
+            vpnExitEnabled: false,
+            supportedPaths: [NetworkPathKind::BluetoothPan, NetworkPathKind::BluetoothRfcomm],
+            defaultProfile: TrafficProfile::Bluetooth,
+            provenance: Provenance::Measured,
+            osEnv: OsEnvironment::Windows,
+        );
+        $restoredExit = NetworkExitDescriptor::fromArray($exit->toArray());
+        self::assertSame($exit->toArray(), $restoredExit->toArray());
+        self::assertSame([NetworkPathKind::BluetoothPan, NetworkPathKind::BluetoothRfcomm], $restoredExit->supportedPaths);
+        self::assertSame(TrafficProfile::Bluetooth, $restoredExit->defaultProfile);
+
+        $tunnel = new NetworkTunnelDescriptor(
+            tunnelId: 'net-bt-01',
+            kind: NetworkRouteKind::Loopback,
+            localPort: 10820,
+            remotePeerId: 'peer-bt-exit',
+            trafficProfile: TrafficProfile::Bluetooth,
+            activePathKind: NetworkPathKind::BluetoothRfcomm,
+        );
+        $restoredTunnel = NetworkTunnelDescriptor::fromArray($tunnel->toArray());
+        self::assertSame($tunnel->toArray(), $restoredTunnel->toArray());
+        self::assertSame(TrafficProfile::Bluetooth, $restoredTunnel->trafficProfile);
+        self::assertSame(NetworkPathKind::BluetoothRfcomm, $restoredTunnel->activePathKind);
     }
 }

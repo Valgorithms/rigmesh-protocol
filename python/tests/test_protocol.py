@@ -31,6 +31,9 @@ class ProtocolPythonTest(unittest.TestCase):
             "discord_token": "abc.def.ghi",
             "wifi_ssid": "MyHomeNet",
             "bssid": "aa:bb:cc:dd:ee:ff",
+            "bdaddr": "11:22:33:44:55:66",
+            "bt_addr": "22:33:44:55:66:77",
+            "bluetooth_address": "33:44:55:66:77:88",
             "host": "my-pc",
             "note": "Connected from 192.168.1.42 (AA:BB:CC:DD:EE:FF) at C:\\Users\\alice\\work",
             "device": "Intel AI Boost",
@@ -39,6 +42,9 @@ class ProtocolPythonTest(unittest.TestCase):
         self.assertEqual(cleaned["discord_token"], REDACTED)
         self.assertEqual(cleaned["wifi_ssid"], REDACTED)
         self.assertEqual(cleaned["bssid"], REDACTED)
+        self.assertEqual(cleaned["bdaddr"], REDACTED)
+        self.assertEqual(cleaned["bt_addr"], REDACTED)
+        self.assertEqual(cleaned["bluetooth_address"], REDACTED)
         self.assertEqual(cleaned["host"], REDACTED)
         self.assertNotIn("192.168.1.42", cleaned["note"])
         self.assertNotIn("AA:BB:CC:DD:EE:FF", cleaned["note"])
