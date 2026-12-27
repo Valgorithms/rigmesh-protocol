@@ -7,6 +7,7 @@ namespace Valgorithms\Rigmesh\Protocol\Dto;
 use Valgorithms\Rigmesh\Protocol\Enum\DeviceKind;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
+use Valgorithms\Rigmesh\Protocol\HostDomain;
 
 final readonly class DeviceInfo
 {
@@ -24,6 +25,7 @@ final readonly class DeviceInfo
         public Provenance $provenance = Provenance::Measured,
         public OsEnvironment $osEnv = OsEnvironment::Unknown,
         public array $metadata = [],
+        public ?string $hostDomain = null,
     ) {
     }
 
@@ -43,6 +45,7 @@ final readonly class DeviceInfo
             'provenance' => $this->provenance->value,
             'os_env' => $this->osEnv->value,
             'metadata' => $this->metadata,
+            'host_domain' => $this->hostDomain,
         ];
     }
 
@@ -62,6 +65,7 @@ final readonly class DeviceInfo
             provenance: Provenance::tryFrom((string) ($data['provenance'] ?? 'untested')) ?? Provenance::Untested,
             osEnv: OsEnvironment::tryFrom((string) ($data['os_env'] ?? 'unknown')) ?? OsEnvironment::Unknown,
             metadata: is_array($data['metadata'] ?? null) ? $data['metadata'] : [],
+            hostDomain: is_string($data['host_domain'] ?? null) ? HostDomain::normalize($data['host_domain']) : null,
         );
     }
 }

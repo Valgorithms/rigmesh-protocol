@@ -7,6 +7,7 @@ namespace Valgorithms\Rigmesh\Protocol\Dto;
 use Valgorithms\Rigmesh\Protocol\Enum\OsEnvironment;
 use Valgorithms\Rigmesh\Protocol\Enum\Provenance;
 use Valgorithms\Rigmesh\Protocol\Enum\StorageShareMode;
+use Valgorithms\Rigmesh\Protocol\HostDomain;
 
 /**
  * Public-safe descriptor of a jailed storage share or chunk-pool member.
@@ -24,6 +25,7 @@ final readonly class StorageShareDescriptor
         public ?string $peerId = null,
         public Provenance $provenance = Provenance::Measured,
         public OsEnvironment $osEnv = OsEnvironment::Unknown,
+        public ?string $hostDomain = null,
     ) {
     }
 
@@ -42,6 +44,7 @@ final readonly class StorageShareDescriptor
             'peer_id' => $this->peerId,
             'provenance' => $this->provenance->value,
             'os_env' => $this->osEnv->value,
+            'host_domain' => $this->hostDomain,
         ];
     }
 
@@ -60,6 +63,7 @@ final readonly class StorageShareDescriptor
             peerId: isset($data['peer_id']) ? (string) $data['peer_id'] : null,
             provenance: Provenance::tryFrom((string) ($data['provenance'] ?? 'untested')) ?? Provenance::Untested,
             osEnv: OsEnvironment::tryFrom((string) ($data['os_env'] ?? 'unknown')) ?? OsEnvironment::Unknown,
+            hostDomain: is_string($data['host_domain'] ?? null) ? HostDomain::normalize($data['host_domain']) : null,
         );
     }
 }
