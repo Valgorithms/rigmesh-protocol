@@ -76,6 +76,28 @@ final class PrivacySanitizer
             $text
         );
 
+        // Redact uncompressed, compressed, zone-scoped, and IPv4-mapped IPv6 literals before IPv4
+        $text = (string) preg_replace_callback(
+            '/(?<![0-9A-Za-z:])(?:::|[0-9A-Fa-f]{1,4}:)[0-9A-Fa-f:.]*(?:%[A-Za-z0-9_.-]+)?(?![0-9A-Za-z:])/',
+            static function (array $matches): string {
+                $candidate = $matches[0];
+                $withoutZone = explode('%', $candidate, 2)[0];
+                if (filter_var($withoutZone, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+                    return '[REDACTED_IP]';
+                }
+                $trimmed = rtrim($candidate, '.');
+                if ($trimmed !== $candidate) {
+                    $trimmedNoZone = explode('%', $trimmed, 2)[0];
+                    if (filter_var($trimmedNoZone, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+                        return '[REDACTED_IP]' . substr($candidate, strlen($trimmed));
+                    }
+                }
+
+                return $candidate;
+            },
+            $text
+        );
+
         // Redact IPv4 addresses
         $text = (string) preg_replace(
             '/\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/',
@@ -83,14 +105,7 @@ final class PrivacySanitizer
             $text
         );
 
-        // Redact common IPv6 literals (at least two colons with hex groups)
-        $text = (string) preg_replace(
-            '/\b(?:[0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{0,4}\b/',
-            '[REDACTED_IP]',
-            $text
-        );
-
-        // Redact Windows and POSIX user profile paths
+        // Redact Windows, POSIX, and Android user profile paths
         $text = (string) preg_replace(
             '/(?i)([A-Z]:\\\\Users\\\\)[^\\\\\/\s"\']+/',
             '$1[REDACTED_USER]',
@@ -103,6 +118,16 @@ final class PrivacySanitizer
         );
         $text = (string) preg_replace(
             '/(\/(?:home|Users)\/)[^\/\s"\']+/',
+            '$1[REDACTED_USER]',
+            $text
+        );
+        $text = (string) preg_replace(
+            '/(\/data\/user\/\d+\/)[^\/\s"\']+/',
+            '$1[REDACTED_USER]',
+            $text
+        );
+        $text = (string) preg_replace(
+            '/(\/storage\/emulated\/)\d+/',
             '$1[REDACTED_USER]',
             $text
         );
