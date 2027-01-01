@@ -191,6 +191,18 @@ final class ProtocolTest extends TestCase
         self::assertStringNotContainsString('aa-bb-cc-dd-ee-ff', $sanitized['nested']['log']);
         self::assertStringNotContainsString('alice', $sanitized['nested']['log']);
         self::assertStringNotContainsString('bob', $sanitized['nested']['log']);
+
+        // Compressed, zone-scoped, and IPv4-mapped IPv6 literals must redact completely without trailing fragments
+        self::assertSame('peer [REDACTED_IP] ok', PrivacySanitizer::sanitizeString('peer fe80::1 ok'));
+        self::assertSame('loopback [REDACTED_IP].', PrivacySanitizer::sanitizeString('loopback ::1.'));
+        self::assertSame('addr=[REDACTED_IP]', PrivacySanitizer::sanitizeString('addr=2001:db8::dead:beef'));
+        self::assertSame('mapped=[REDACTED_IP]', PrivacySanitizer::sanitizeString('mapped=::ffff:192.0.2.1'));
+        self::assertSame('zone=[REDACTED_IP]', PrivacySanitizer::sanitizeString('zone=fe80::1%eth0'));
+        // Scope-resolution identifiers must not be mistaken for compressed IPv6
+        self::assertSame('Class::method std::vector', PrivacySanitizer::sanitizeString('Class::method std::vector'));
+        // Android user/storage paths match Python & Kotlin PrivacySanitizer parity
+        self::assertSame('/data/user/0/[REDACTED_USER]/files', PrivacySanitizer::sanitizeString('/data/user/0/org.valgorithms.rigmesh/files'));
+        self::assertSame('/storage/emulated/[REDACTED_USER]/Download/a.apk', PrivacySanitizer::sanitizeString('/storage/emulated/0/Download/a.apk'));
     }
 
     public function testVirtualGpuAndAndroidSchemasRoundTrip(): void

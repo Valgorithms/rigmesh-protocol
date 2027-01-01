@@ -59,6 +59,12 @@ class ProtocolPythonTest(unittest.TestCase):
             sanitize_string("/storage/emulated/0/Download/rigmesh.apk"),
             "/storage/emulated/[REDACTED_USER]/Download/rigmesh.apk",
         )
+        self.assertEqual(sanitize_string("peer fe80::1 ok"), "peer [REDACTED_IP] ok")
+        self.assertEqual(sanitize_string("loopback ::1."), "loopback [REDACTED_IP].")
+        self.assertEqual(sanitize_string("addr=2001:db8::dead:beef"), "addr=[REDACTED_IP]")
+        self.assertEqual(sanitize_string("mapped=::ffff:192.0.2.1"), "mapped=[REDACTED_IP]")
+        self.assertEqual(sanitize_string("zone=fe80::1%eth0"), "zone=[REDACTED_IP]")
+        self.assertEqual(sanitize_string("Class::method std::vector"), "Class::method std::vector")
 
 
 if __name__ == "__main__":
